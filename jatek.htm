@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCADE PRO — Játékportál</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 onclick="goHome()">ARCADE PRO</h1>
+        <div class="filter-buttons">
+            <button class="active" onclick="filterGames('all', this)">Összes (10)</button>
+            <button onclick="filterGames('akcio', this)">Akció</button>
+            <button onclick="filterGames('logika', this)">Logika</button>
+            <button onclick="filterGames('gyorsasag', this)">Gyorsaság</button>
+            <button onclick="filterGames('klasszikus', this)">Klasszikus</button>
+        </div>
+    </header>
+
+    <div id="homeScreen" class="games-grid">
+        <div class="game-card" data-cat="akcio" onclick="openGame('snake')">
+            <div class="card-top"><span class="card-icon">🐍</span><span class="card-tag">Akció</span></div>
+            <h3>Neon Snake</h3>
+            <p>Irányítsd a kígyót a nyilakkal és gyűjtsd a pontokat!</p>
+            <div class="play-link">Indítás</div>
+        </div>
+
+        <div class="game-card" data-cat="akcio" onclick="openGame('dino')">
+            <div class="card-top"><span class="card-icon">🦖</span><span class="card-tag">Akció</span></div>
+            <h3>Dínó Futam</h3>
+            <p>Ugorj át az akadályokon Szóközzel vagy kattintással!</p>
+            <div class="play-link">Indítás</div>
+        </div>
+
+        <div class="game-card" data-cat="akcio" onclick="openGame('breakout')">
+            <div class="card-top"><span class="card-icon">🧱</span><span class="card-tag">Akció</span></div>
+            <h3>Falbontó</h3>
+            <p>Pattogtasd a labdát és törd össze az összes téglát!</p>
+            <div class="play-link">Indítás</div>
+        </div>
+
+        <div class="game-card" data-cat="klasszikus" onclick="openGame('pong')">
+            <div class="card-top"><span class="card-icon">🏓</span><span class="card-tag">Klasszikus</span></div>
+            <h3>Retro Pong</h3>
+            <p>Asztalitenisz párbaj a gép ellen az egérrel.</p>
+            <div class="play-link">Indítás</div>
+        </div>
+
+        <div class="game-card" data-cat="gyorsasag" onclick="openGame('mole')">
+            <div class="card-top"><span class="card-icon">🐹</span><span class="card-tag">Gyorsaság</span></div>
+            <h3>Vakondütő</h3>
+            <p>Kattints gyorsan a felbukkanó vakondokra!</p>
+            <div class="play-link">Indítás</div>
+        </div>
+
+        <div class="game-card" data-cat="klasszikus" onclick="openGame('ttt')">
+            <div class="card-top"><span class="card-icon">❌</span><span class="card-tag">Klasszikus</span></div>
+            <h3>Amőba</h3>
+            <p>Klasszikus 3x3-as logikai játék váltott lépésekkel.</p>
+            <div class="play-link">Indítás</div>
+        </div>
+
+        <div class="game-card" data-cat="logika" onclick="openGame('memory')">
+            <div class="card-top"><span class="card-icon">🧠</span><span class="card-tag">Logika</span></div>
+            <h3>Memóriajáték</h3>
+            <p>Keresd meg az egymáshoz tartozó számpárokat.</p>
+            <div class="play-link">Indítás</div>
+        </div>
+
+        <div class="game-card" data-cat="logika" onclick="openGame('color')">
+            <div class="card-top"><span class="card-icon">🎨</span><span class="card-tag">Logika</span></div>
+            <h3>Kakukktojás Szín</h3>
+            <p>Találd meg a picit eltérő árnyalatú négyzetet!</p>
+            <div class="play-link">Indítás</div>
+        </div>
+
+        <div class="game-card" data-cat="logika" onclick="openGame('guess')">
+            <div class="card-top"><span class="card-icon">🔢</span><span class="card-tag">Logika</span></div>
+            <h3>Számkitaláló</h3>
+            <p>Találd ki a gondolt számot 1 és 100 között.</p>
+            <div class="play-link">Indítás</div>
+        </div>
+
+        <div class="game-card" data-cat="gyorsasag" onclick="openGame('reaction')">
+            <div class="card-top"><span class="card-icon">🎯</span><span class="card-tag">Gyorsaság</span></div>
+            <h3>Reakcióidő Teszt</h3>
+            <p>Kattints azonnal, amint a mező zöldre vált!</p>
+            <div class="play-link">Indítás</div>
+        </div>
+    </div>
+
+    <div id="gameScreen">
+        <button class="back-btn" onclick="goHome()">← Vissza a játékokhoz</button>
+        <h2 id="activeTitle"></h2>
+        <div id="activeBoard"></div>
+    </div>
+</div>
+<script>
+    let loopTimer = null;
+    let delayTimer = null;
+    let keyDownFn = null;
+
+    function stopAll() {
+        clearInterval(loopTimer);
+        clearTimeout(delayTimer);
+        if (keyDownFn) {
+            document.removeEventListener('keydown', keyDownFn);
+            keyDownFn = null;
+        }
+    }
+
+    function goHome() {
+        stopAll();
+        document.getElementById('gameScreen').style.display = 'none';
+        document.getElementById('homeScreen').style.display = 'grid';
+    }
+
+    function filterGames(category, btn) {
+        goHome();
+        document.querySelectorAll('.filter-buttons button').forEach(function(b) {
+            b.classList.remove('active');
+        });
+        btn.classList.add('active');
+
+        document.querySelectorAll('.game-card').forEach(function(card) {
+            if (category === 'all' || card.getAttribute('data-cat') === category) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    function openGame(type) {
+        stopAll();
+        document.getElementById('homeScreen').style.display = 'none';
+        document.getElementById('gameScreen').style.display = 'block';
+
+        const title = document.getElementById('activeTitle');
+        const board = document.getElementById('activeBoard');
+        board.innerHTML = '';
+
+        if (type === 'snake') {
+            title.innerText = '🐍 Neon Snake (Nyilak)';
+            board.innerHTML = '<p>Pont: <b id="sScore">0</b></p><canvas id="cSnake" width="320" height="320"></canvas><button class="btn" onclick="openGame(\'snake\')">Új játék</button>';
+            const ctx = document.getElementById('cSnake').getContext('2d');
+            let snake = new Array({ x: 160, y: 160 });
+            let food = { x: 60, y: 60 };
+            let dir = 'RIGHT';
+            let score = 0;
+
+            keyDownFn = function(e) {
+                if ('ArrowUp,ArrowDown,ArrowLeft,ArrowRight'.split(',').includes(e.key)) e.preventDefault();
+                if (e.key === 'ArrowLeft' && dir !== 'RIGHT') dir = 'LEFT';
+                if (e.key === 'ArrowUp' && dir !== 'DOWN') dir = 'UP';
+                if (e.key === 'ArrowRight' && dir !== 'LEFT') dir = 'RIGHT';
+                if (e.key === 'ArrowDown' && dir !== 'UP') dir = 'DOWN';
+            };
+            document.addEventListener('keydown', keyDownFn);
+
+            loopTimer = setInterval(function() {
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(0, 0, 320, 320);
+
+                snake.forEach(function(p, i) {
+                    ctx.fillStyle = (i === 0) ? '#38bdf8' : '#818cf8';
+                    ctx.fillRect(p.x, p.y, 18, 18);
+                });
+
+                ctx.fillStyle = '#f43f5e';
+                ctx.fillRect(food.x, food.y, 18, 18);
+
+                let nx = snake.at(0).x;
+                let ny = snake.at(0).y;
+                if (dir === 'LEFT') nx -= 20;
+                if (dir === 'UP') ny -= 20;
+                if (dir === 'RIGHT') nx += 20;
+                if (dir === 'DOWN') ny += 20;
+
+                if (nx === food.x && ny === food.y) {
+                    score++;
+                    document.getElementById('sScore').innerText = score;
+                    food = { x: Math.floor(Math.random() * 16) * 20, y: Math.floor(Math.random() * 16) * 20 };
+                } else {
+                    snake.pop();
+                }
+
+                let hit = snake.some(function(p) { return p.x === nx && p.y === ny; });
+                if (nx < 0 || ny < 0 || nx >= 320 || ny >= 320 || hit) {
+                    clearInterval(loopTimer);
+                    title.innerText = '🐍 Vége! Pont: ' + score;
+                    return;
+                }
+                snake.unshift({ x: nx, y: ny });
+            }, 130);
+        }
+
+        else if (type === 'dino') {
+            title.innerText = '🦖 Dínó Futam (Szóköz / Kattintás)';
+            board.innerHTML = '<p>Pont: <b id="dScore">0</b></p><canvas id="cDino" width="440" height="200"></canvas><button class="btn" onclick="openGame(\'dino\')">Új játék</button>';
+            const cvs = document.getElementById('cDino');
+            const ctx = cvs.getContext('2d');
+            let dinoY = 140, velY = 0, obsX = 440, score = 0, speed = 5;
+
+            function jump() { if (dinoY === 140) velY = -12; }
+            cvs.onclick = jump;
+            keyDownFn = function(e) {
+                if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); jump(); }
+            };
+            document.addEventListener('keydown', keyDownFn);
+
+            loopTimer = setInterval(function() {
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(0, 0, 440, 200);
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(0, 180, 440, 2);
+
+                dinoY += velY;
+                if (dinoY < 140) velY += 0.7;
+                else { dinoY = 140; velY = 0; }
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(40, dinoY, 28, 40);
+
+                obsX -= speed;
+                if (obsX < -20) {
+                    obsX = 440 + Math.random() * 100;
+                    score++;
+                    speed += 0.15;
+                    document.getElementById('dScore').innerText = score;
+                }
+                ctx.fillStyle = '#f43f5e';
+                ctx.fillRect(obsX, 150, 20, 30);
+
+                if (obsX < 66 && obsX + 20 > 42 && dinoY + 40 > 152) {
+                    clearInterval(loopTimer);
+                    title.innerText = '🦖 Vége! Pont: ' + score;
+                }
+            }, 20);
+        }
+
+        else if (type === 'breakout') {
+            title.innerText = '🧱 Falbontó (Egér / Érintés)';
+            board.innerHTML = '<p>Pont: <b id="bScore">0</b></p><canvas id="cBreak" width="380" height="280"></canvas><button class="btn" onclick="openGame(\'breakout\')">Új játék</button>';
+            const cvs = document.getElementById('cBreak');
+            const ctx = cvs.getContext('2d');
+            let bx = 190, by = 230, dx = 3, dy = -3, padX = 150, score = 0;
+            let bricks = new Array();
+
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 6; c++) {
+                    bricks.push({ x: c * 60 + 12, y: r * 20 + 20, alive: true });
+                }
+            }
+
+            cvs.onmousemove = function(e) {
+                const rect = cvs.getBoundingClientRect();
+                padX = (e.clientX - rect.left) * (380 / rect.width) - 40;
+            };
+
+            loopTimer = setInterval(function() {
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(0, 0, 380, 280);
+
+                bricks.forEach(function(b) {
+                    if (b.alive) {
+                        ctx.fillStyle = '#818cf8';
+                        ctx.fillRect(b.x, b.y, 54, 15);
+                        if (bx > b.x && bx < b.x + 54 && by > b.y && by < b.y + 15) {
+                            dy = -dy;
+                            b.alive = false;
+                            score++;
+                            document.getElementById('bScore').innerText = score;
+                        }
+                    }
+                });
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(padX, 260, 80, 10);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(bx - 5, by - 5, 10, 10);
+
+                bx += dx;
+                by += dy;
+                if (bx < 5 || bx > 375) dx = -dx;
+                if (by < 5) dy = -dy;
+                if (by > 255 && bx > padX && bx < padX + 80) dy = -Math.abs(dy);
+
+                if (by > 280) {
+                    clearInterval(loopTimer);
+                    title.innerText = '🧱 Vége! Pont: ' + score;
+                }
+            }, 16);
+        }
+
+        else if (type === 'pong') {
+            title.innerText = '🏓 Retro Pong';
+            board.innerHTML = '<p>Te: <b id="pMe">0</b> — Gép: <b id="pCpu">0</b></p><canvas id="cPong" width="400" height="250"></canvas>';
+            const cvs = document.getElementById('cPong');
+            const ctx = cvs.getContext('2d');
+            let myY = 95, cpuY = 95, bx = 200, by = 125, vx = 4, vy = 3, me = 0, cpu = 0;
+
+            cvs.onmousemove = function(e) {
+                const rect = cvs.getBoundingClientRect();
+                myY = (e.clientY - rect.top) * (250 / rect.height) - 30;
+            };
+
+            loopTimer = setInterval(function() {
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(0, 0, 400, 250);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(10, myY, 10, 60);
+                ctx.fillStyle = '#a855f7';
+                ctx.fillRect(380, cpuY, 10, 60);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(bx, by, 10, 10);
+
+                bx += vx;
+                by += vy;
+                if (by <= 0 || by >= 240) vy = -vy;
+                if (cpuY + 30 < by) cpuY += 2.6;
+                else cpuY -= 2.6;
+
+                if (bx <= 20 && by + 10 >= myY && by <= myY + 60) vx = Math.abs(vx);
+                if (bx >= 370 && by + 10 >= cpuY && by <= cpuY + 60) vx = -Math.abs(vx);
+
+                if (bx < 0) { cpu++; document.getElementById('pCpu').innerText = cpu; bx = 200; by = 125; vx = 4; }
+                if (bx > 400) { me++; document.getElementById('pMe').innerText = me; bx = 200; by = 125; vx = -4; }
+            }, 16);
+        }
+        else if (type === 'mole') {
+            title.innerText = '🐹 Vakondütő (20 mp)';
+            let score = 0, time = 20;
+            board.innerHTML = '<p>Idő: <b id="mTime">20</b> mp | Pont: <b id="mScore">0</b></p><div class="mole-grid" id="moleGrid"></div>';
+            const grid = document.getElementById('moleGrid');
+            let holes = new Array();
+
+            for (let i = 0; i < 9; i++) {
+                const h = document.createElement('div');
+                h.className = 'mole-hole';
+                h.onclick = function() {
+                    if (h.innerText === '🐹') {
+                        score++;
+                        h.innerText = '💥';
+                        document.getElementById('mScore').innerText = score;
+                    }
+                };
+                grid.appendChild(h);
+                holes.push(h);
+            }
+
+            loopTimer = setInterval(function() {
+                holes.forEach(function(h) { h.innerText = ''; });
+                holes.at(Math.floor(Math.random() * 9)).innerText = '🐹';
+            }, 650);
+
+            delayTimer = setInterval(function() {
+                time--;
+                document.getElementById('mTime').innerText = time;
+                if (time <= 0) {
+                    stopAll();
+                    title.innerText = '🐹 Vége! Pontszám: ' + score;
+                }
+            }, 1000);
+        }
+
+        else if (type === 'ttt') {
+            title.innerText = '❌ Amőba';
+            let cells = ',,,,,,,,,'.split(',');
+            let turn = 'X', finished = false;
+            const wins = '0-1-2,3-4-5,6-7-8,0-3-6,1-4-7,2-5-8,0-4-8,2-4-6'.split(',');
+            board.innerHTML = '<p id="tttMsg">Következik: X</p><div class="ttt-grid" id="tttGrid"></div><button class="btn" onclick="openGame(\'ttt\')">Újra</button>';
+            const grid = document.getElementById('tttGrid');
+
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'ttt-cell';
+                cell.onclick = function() {
+                    if (finished || cells.at(i) !== '') return;
+                    cells.splice(i, 1, turn);
+                    cell.innerText = turn;
+                    for (let w of wins) {
+                        let p = w.split('-');
+                        if (cells.at(p.at(0)) === turn && cells.at(p.at(1)) === turn && cells.at(p.at(2)) === turn) {
+                            document.getElementById('tttMsg').innerText = '🎉 Nyert: ' + turn + '!';
+                            finished = true;
+                            return;
+                        }
+                    }
+                    if (!cells.includes('')) {
+                        document.getElementById('tttMsg').innerText = 'Döntetlen!';
+                        finished = true;
+                        return;
+                    }
+                    turn = (turn === 'X') ? 'O' : 'X';
+                    document.getElementById('tttMsg').innerText = 'Következik: ' + turn;
+                };
+                grid.appendChild(cell);
+            }
+        }
+
+        else if (type === 'memory') {
+            title.innerText = '🧠 Memóriajáték';
+            let items = '1,1,2,2,3,3,4,4,5,5,6,6'.split(',');
+            items.sort(function() { return Math.random() - 0.5; });
+            let opened = new Array(), lock = false, pairs = 0;
+            board.innerHTML = '<div class="mem-grid" id="memGrid"></div>';
+            const grid = document.getElementById('memGrid');
+
+            items.forEach(function(num) {
+                const card = document.createElement('div');
+                card.className = 'mem-card';
+                card.innerText = '?';
+                card.onclick = function() {
+                    if (lock || card.classList.contains('open')) return;
+                    card.classList.add('open');
+                    card.innerText = num;
+                    opened.push(card);
+                    if (opened.length === 2) {
+                        lock = true;
+                        let c1 = opened.at(0), c2 = opened.at(1);
+                        if (c1.innerText === c2.innerText) {
+                            opened = new Array(); lock = false; pairs++;
+                            if (pairs === 6) title.innerText = '🎉 Minden pár megvan!';
+                        } else {
+                            delayTimer = setTimeout(function() {
+                                c1.classList.remove('open'); c1.innerText = '?';
+                                c2.classList.remove('open'); c2.innerText = '?';
+                                opened = new Array(); lock = false;
+                            }, 650);
+                        }
+                    }
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        else if (type === 'color') {
+            title.innerText = '🎨 Kakukktojás Szín';
+            let level = 1;
+            function renderColors() {
+                board.innerHTML = '<p style="margin-bottom:15px;">Szint: <b>' + level + '</b></p><div class="mem-grid" id="colGrid"></div>';
+                const grid = document.getElementById('colGrid');
+                const hue = Math.floor(Math.random() * 360);
+                const diff = Math.max(6, 35 - level * 2);
+                const odd = Math.floor(Math.random() * 16);
+                for (let i = 0; i < 16; i++) {
+                    const box = document.createElement('div');
+                    box.className = 'mem-card';
+                    box.style.backgroundColor = 'hsl(' + hue + ', 75%, ' + ((i === odd) ? (50 + diff) : 50) + '%)';
+                    box.onclick = function() {
+                        if (i === odd) { level++; renderColors(); }
+                        else { title.innerText = '🎨 Elrontottad! Szint: ' + level; level = 1; renderColors(); }
+                    };
+                    grid.appendChild(box);
+                }
+            }
+            renderColors();
+        }
+
+        else if (type === 'guess') {
+            title.innerText = '🔢 Számkitaláló (1-100)';
+            const secret = Math.floor(Math.random() * 100) + 1;
+            let tries = 0;
+            board.innerHTML = '<p id="gText" style="margin-bottom:15px;">Tippelj egy számot!</p><input type="number" id="gIn"><button class="btn" id="gBtn">Tipp</button>';
+            document.getElementById('gBtn').onclick = function() {
+                const val = Number(document.getElementById('gIn').value);
+                if (!val) return;
+                tries++;
+                const txt = document.getElementById('gText');
+                if (val === secret) txt.innerText = '🎉 Talált! (' + secret + ', ' + tries + ' lépésből)';
+                else if (val < secret) txt.innerText = '⬆️ Nagyobb számra gondoltam!';
+                else txt.innerText = '⬇️ Kisebb számra gondoltam!';
+            };
+        }
+
+        else if (type === 'reaction') {
+            title.innerText = '🎯 Reakcióidő Teszt';
+            board.innerHTML = '<div id="rBox" class="react-box" style="background:#dc2626;">Várj a zöld színre...</div>';
+            const box = document.getElementById('rBox');
+            let start = 0, ready = false;
+            delayTimer = setTimeout(function() {
+                box.style.background = '#16a34a';
+                box.innerText = 'KATTINTS MOST!';
+                start = Date.now();
+                ready = true;
+            }, Math.random() * 2500 + 1500);
+
+            box.onclick = function() {
+                if (!ready) {
+                    clearTimeout(delayTimer);
+                    box.innerText = 'Túl korán! Kattints az újrához.';
+                    box.onclick = function() { openGame('reaction'); };
+                } else {
+                    const diff = Date.now() - start;
+                    box.style.background = '#38bdf8';
+                    box.style.color = '#0b0f19';
+                    box.innerText = 'Időd: ' + diff + ' ms (Kattints az újrához)';
+                    ready = false;
+                    box.onclick = function() { openGame('reaction'); };
+                }
+            };
+        }
+    }
+</script>
+</body>
+</html>
